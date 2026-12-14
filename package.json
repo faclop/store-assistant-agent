@@ -1,0 +1,31 @@
+{
+  "name": "store-assistant-agent",
+  "version": "1.0.0",
+  "description": "Customer support agent that checks stock and order status with tools, built with TypeScript and the Claude API.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/faclop/store-assistant-agent.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/faclop/store-assistant-agent/issues"
+  },
+  "homepage": "https://github.com/faclop/store-assistant-agent#readme",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
