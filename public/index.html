@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Store Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 1rem; font-family: system-ui, sans-serif; background: #f4f6f8; color: #1f2933; }
+   .card { max-width: 1000px; margin: 1.5rem auto; background: #fff; padding: 1.5rem; border-radius: 14px; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+    h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+    .sub { margin: 0 0 1rem; color: #667085; }
+    .demo { background: #f9fafb; border: 1px solid #e4e7ec; border-radius: 8px; padding: .75rem 1rem; font-size: .85rem; color: #475467; margin-bottom: 1rem; }
+    .demo code { background: #eef2f6; padding: 0 .25rem; border-radius: 4px; }
+   #chat { height: 60vh; min-height: 420px; overflow-y: auto; border: 1px solid #e4e7ec; border-radius: 8px; padding: .75rem; display: flex; flex-direction: column; gap: .6rem; }
+    .msg { max-width: 85%; padding: .6rem .8rem; border-radius: 10px; white-space: pre-wrap; line-height: 1.45; }
+    .user { align-self: flex-end; background: #2563eb; color: #fff; }
+    .bot { align-self: flex-start; background: #f2f4f7; }
+    .tools { align-self: flex-start; font-size: .75rem; color: #667085; margin-top: -.3rem; }
+    form { display: flex; gap: .5rem; margin-top: .75rem; }
+    input { flex: 1; padding: .65rem .8rem; border: 1px solid #d0d5dd; border-radius: 8px; font-size: 1rem; }
+    button { padding: .65rem 1.2rem; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 1rem; cursor: pointer; }
+    button:disabled { background: #98a2b3; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Store Assistant</h1>
+    <p class="sub">Ask about product stock or the status of an order.</p>
+    <div class="demo">
+      <strong>Demo data.</strong> Products: mug, tea towel, tote bag, candle.
+      Orders: <code>A1001</code> with <code>maria.gomez@example.com</code>, <code>A1002</code> with <code>john.carter@acme-events.com</code>.
+      Under each answer you can see which tools the agent used.
+    </div>
+    <div id="chat"></div>
+    <form id="form">
+      <input id="input" autocomplete="off" placeholder="e.g. Do you have mugs in stock?" maxlength="1000">
+      <button id="send">Send</button>
+    </form>
+  </main>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const send = document.getElementById("send");
+    const history = [];
+
+    function add(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    function addTools(tools) {
+      if (!tools.length) return;
+      const div = document.createElement("div");
+      div.className = "tools";
+      div.textContent = "Tools used: " + tools.join(", ");
+      chat.appendChild(div);
+    }
+
+    add("Hi! I can check stock and order status. How can I help?", "bot");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      add(text, "user");
+      history.push({ role: "user", content: text });
+      send.disabled = true;
+      const thinking = add("…", "bot");
+      try {
+        const r = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history.slice(-20) }),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          thinking.textContent = d.error || "Error";
+          history.pop();
+        } else {
+          thinking.textContent = d.reply;
+          addTools(d.toolCalls);
+          history.push({ role: "assistant", content: d.reply });
+        }
+      } catch {
+        thinking.textContent = "Network error.";
+        history.pop();
+      } finally {
+        send.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
